@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Car Game</title>
-<meta name="claude:search" content="A party game for four people in a car on the way to go skiing, played on one phone that the passengers pass around while the driver plays by voice. The players pick which kinds of round to include, and one of three versions: normal, general knowledge about 2010 to 2024, or adults-only 18+, with voting, trivia, bluffing, word guessing and improvising, plus scores, a pause button and a final podium. Illustrated with a red van in the Alps and coloured like ski runs. A switch changes everything between English and French. Similar to a pub quiz, Taboo or a road trip game.">
+<meta name="claude:search" content="A party game for four people in a car on the way to go skiing, played on one phone that the passengers pass around while the driver plays by voice. The players pick which kinds of round to include, and one of three versions: normal, general knowledge from 2010 to today, or adults-only 18+, with voting, trivia, bluffing, word guessing and improvising, plus scores, a pause button and a final podium. Illustrated with a red van in the Alps and coloured like ski runs. A switch changes everything between English and French. Similar to a pub quiz, Taboo or a road trip game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:BC;font-weight:700;src:url(data:font/woff2;base64,@@BC700@@) format("woff2")}
@@ -98,10 +98,10 @@ dialog::backdrop{background:#000a}.stack{display:grid;gap:12px}
 {
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const R={majority:{run:'green',turns:4},truefalse:{run:'blue',turns:5},closest:{run:'blue',turns:4},categories:{run:'blue',turns:3},hotseat:{run:'red',turns:4},taboo:{run:'red',turns:4},pitch:{run:'black',turns:4},quiz:{run:'red',turns:5},year:{run:'green',turns:4}};
+const R={majority:{run:'green',turns:4},truefalse:{run:'blue',turns:5},closest:{run:'blue',turns:4},categories:{run:'blue',turns:3},hotseat:{run:'red',turns:4},taboo:{run:'red',turns:4},pitch:{run:'black',turns:4},quiz:{run:'red',turns:5}};
 // The kinds of round each version offers, in the order of the start screen.
 const PARTY=['majority','truefalse','closest','categories','hotseat','taboo','pitch'];
-const KINDS={soft:PARTY,culture:['quiz','truefalse','closest','year','categories','taboo'],hot:PARTY};
+const KINDS={soft:PARTY,culture:['quiz','truefalse','closest','categories'],hot:PARTY};
 const VAR={green:'--green',blue:'--blue',red:'--rouge',black:'--black'};
 // Every word on screen that is not a card, once per language.
 const TEXT={
@@ -111,15 +111,14 @@ run:{green:'Green run',blue:'Blue run',red:'Red run',black:'Black run'},sep:': '
 rounds:{
 majority:['Match the car','I read out a question about the people in this car. On three, everybody says one name out loud, and you may name yourself. If you named the most popular man, you score a point. If the car is split, nobody does.'],
 truefalse:['True or off piste','I read out a statement. On three, everybody says “true” or “false” out loud. One point if you are right. Changing your answer because of somebody’s face is cheating.'],
-closest:['Closest wins','Every answer is a number. Guess out loud in the order I call you, and no copying a number. The closest guess scores two points.'],
+closest:['Closest wins','Every answer is a number. Guess out loud in the order I call you, and no copying a number. The closest guess scores two points, and if several of you are equally close, all of you score.'],
 categories:['Last man talking','I give a category. Go round the car, one answer each. If you repeat, invent or hesitate for three seconds, you are out. The last man in scores two points.'],
 hotseat:['Hot seat','One of us gets a horrible choice. On three, he says what he would do, and the other three say what they think he will pick. One point for each man who knows him that well.'],
 taboo:['Don’t say it','Make the others guess the word without saying it or any of the banned words. You have 45 seconds, and each word scores a point, up to four. When it is the driver’s turn, the rest of us describe and only he may answer.'],
 pitch:['Talk your way out','I give you a situation, and you talk for thirty seconds. Then each of the others says “sold” or “not sold”. One point for every “sold”.'],
-quiz:['First to answer','I read out a question. Shout your answer as soon as you know it, one try each. The first right answer scores a point. I am playing too, because the answer stays hidden until I tap.'],
-year:['Name the year','I read out an event from 2010 to 2024. Give your year out loud, in the order I call you. The closest scores two points, and if several of you are equally close, all of you score.']},
-short:{majority:'Vote on who would do it',truefalse:'Guess if a fact is real',closest:'Guess a number',categories:'Name things until you run out',hotseat:'Guess what your friend would pick',taboo:'Describe a word without the banned ones',pitch:'Improvise for thirty seconds',quiz:'Shout the answer first',year:'Put the event in the right year'},
-modeT:'Which version?', modes:{soft:['Normal','Jokes, bluffing and trivia about skiing, the road and the four of you.'], culture:['General knowledge','Questions about 2010 to 2024: news, sport, science, films and music.'], hot:['18+','The normal game with sex jokes, for adults only.']}, quizDo:'Shout your answer. The first right one wins.', first:'Who was first with the right answer?', noFirst:'Nobody knew', yearQ:'In what year?',
+quiz:['First to answer','I read out a question. Shout your answer as soon as you know it, one try each. The first right answer scores a point. I am playing too, because the answer stays hidden until I tap.']},
+short:{majority:'Vote on who would do it',truefalse:'Guess if a fact is real',closest:'Guess a number',categories:'Name things until you run out',hotseat:'Guess what your friend would pick',taboo:'Describe a word without the banned ones',pitch:'Improvise for thirty seconds',quiz:'Shout the answer first'},
+modeT:'Which version?', modes:{soft:['Normal','Jokes, bluffing and trivia about skiing, the road and the four of you.'], culture:['General knowledge','Questions from 2010 to today: news, sport, science, films and music.'], hot:['18+','The normal game with sex jokes, for adults only.']}, quizDo:'Shout your answer. The first right one wins.', first:'Who was first with the right answer?', noFirst:'Nobody knew',
 kindsT:'Which categories do you want?', none:'Pick at least one category', len:{short:'Short',normal:'Normal',long:'Long'}, nr:n=>n+(n===1?' round':' rounds'),
 pts:n=>n+(n===1?' point':' points'), give:(p,many)=>`Give ${p}${many?' each':''}`,
 likely:c=>`Who in this car is most likely to ${c}?`, likelyDo:'One, two, three: everybody says a name. Tap each man who said the most popular name.', split:'Split car, nobody scores',
@@ -140,15 +139,14 @@ run:{green:'Piste verte',blue:'Piste bleue',red:'Piste rouge',black:'Piste noire
 rounds:{
 majority:['Tous d’accord','Je lis une question sur les gens de cette voiture. À trois, chacun dit un prénom à voix haute, et tu peux dire le tien. Si tu as cité celui qui revient le plus, tu marques un point. En cas d’égalité, personne ne marque.'],
 truefalse:['Vrai ou hors-piste','Je lis une affirmation. À trois, tout le monde dit « vrai » ou « faux » à voix haute. Un point si tu as raison. Changer d’avis en voyant la tête d’un autre, c’est tricher.'],
-closest:['Au plus proche','Chaque réponse est un nombre. Donnez votre estimation à voix haute, dans l’ordre que j’annonce, sans reprendre un nombre déjà dit. Le plus proche marque deux points.'],
+closest:['Au plus proche','Chaque réponse est un nombre. Donnez votre estimation à voix haute, dans l’ordre que j’annonce, sans reprendre un nombre déjà dit. Le plus proche marque deux points, et si vous êtes plusieurs à égalité, vous marquez tous.'],
 categories:['Le dernier qui parle','Je donne une catégorie. On fait le tour de la voiture, une réponse chacun. Si tu répètes, si tu inventes ou si tu hésites trois secondes, tu es éliminé. Le dernier en course marque deux points.'],
 hotseat:['Sur la sellette','L’un de nous reçoit un choix horrible. À trois, il dit ce qu’il ferait, et les trois autres disent ce qu’il va choisir selon eux. Un point pour chacun de ceux qui le connaissent aussi bien.'],
 taboo:['Ne le dis pas','Fais deviner le mot sans le dire et sans dire les mots interdits. Tu as 45 secondes, et chaque mot trouvé vaut un point, quatre au maximum. Quand c’est le tour du conducteur, les autres décrivent et lui seul peut répondre.'],
 pitch:['Sors-toi de là','Je te donne une situation et tu parles pendant trente secondes. Ensuite, chacun des autres dit « vendu » ou « pas vendu ». Un point par « vendu ».'],
-quiz:['Le plus rapide','Je lis une question. Crie ta réponse dès que tu l’as, un seul essai chacun. La première bonne réponse marque un point. Je joue aussi, car la réponse reste cachée jusqu’à ce que je touche le bouton.'],
-year:['La bonne année','Je lis un événement entre 2010 et 2024. Donnez votre année à voix haute, dans l’ordre que j’annonce. Le plus proche marque deux points, et si vous êtes plusieurs à égalité, vous marquez tous.']},
-short:{majority:'Votez pour celui qui le ferait',truefalse:'Devinez si c’est vrai',closest:'Devinez un nombre',categories:'Citez jusqu’à être à sec',hotseat:'Devinez le choix de votre ami',taboo:'Décrivez sans les mots interdits',pitch:'Improvisez trente secondes',quiz:'Criez la réponse en premier',year:'Retrouvez l’année de l’événement'},
-modeT:'Quelle version ?', modes:{soft:['Normal','Blagues, bluff et quiz sur le ski, la route et vous quatre.'], culture:['Culture générale','Des questions sur 2010-2024 : actualité, sport, science, cinéma et musique.'], hot:['18+','Le jeu normal avec des blagues de cul, entre adultes.']}, quizDo:'Criez votre réponse. La première bonne réponse gagne.', first:'Qui a donné la bonne réponse en premier ?', noFirst:'Personne ne savait', yearQ:'En quelle année ?',
+quiz:['Le plus rapide','Je lis une question. Crie ta réponse dès que tu l’as, un seul essai chacun. La première bonne réponse marque un point. Je joue aussi, car la réponse reste cachée jusqu’à ce que je touche le bouton.']},
+short:{majority:'Votez pour celui qui le ferait',truefalse:'Devinez si c’est vrai',closest:'Devinez un nombre',categories:'Citez jusqu’à être à sec',hotseat:'Devinez le choix de votre ami',taboo:'Décrivez sans les mots interdits',pitch:'Improvisez trente secondes',quiz:'Criez la réponse en premier'},
+modeT:'Quelle version ?', modes:{soft:['Normal','Blagues, bluff et quiz sur le ski, la route et vous quatre.'], culture:['Culture générale','Des questions de 2010 à aujourd’hui : actualité, sport, science, cinéma et musique.'], hot:['18+','Le jeu normal avec des blagues de cul, entre adultes.']}, quizDo:'Criez votre réponse. La première bonne réponse gagne.', first:'Qui a donné la bonne réponse en premier ?', noFirst:'Personne ne savait',
 kindsT:'Quelles catégories voulez-vous ?', none:'Choisissez au moins une catégorie', len:{short:'Court',normal:'Normal',long:'Long'}, nr:n=>n+(n<2?' manche':' manches'),
 pts:n=>n+(n<2?' point':' points'), give:(p,many)=>`Donner ${p}${many?' à chacun':''}`,
 likely:c=>`Dans cette voiture, qui risque le plus ${c} ?`, likelyDo:'Un, deux, trois : chacun dit un prénom. Touche tous ceux qui ont dit le prénom le plus cité.', split:'Égalité, personne ne marque',
@@ -253,7 +251,6 @@ truefalse:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.tfDo
  :`<p class="do">${esc(c[0])}</p><p class="big">${c[1]?T.yes:T.no}</p><p>${esc(c[2])}</p><p class="who">${T.right}</p>${names(ALL)}${award(1,T.shame)}`,
 quiz:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.quizDo}</p><button class="go" data-a="reveal">${T.show}</button>`
  :`<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p>${note(c[2])}<p class="who">${T.first}</p>${names(ALL)}${award(1,T.noFirst)}`,
-year:c=>`${S.step==='ask'?`<p class="who">${T.yearQ}</p>`:''}`+V.closest(c),
 closest:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.orderDo(order(S.turn).filter(i=>S.phase!=='tie'||S.tied.includes(i)).map(nm).join(', '))}</p><button class="go" data-a="reveal">${T.show}</button>`
  :`<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p>${note(c[2])}<p class="who">${T.closestQ}</p>${S.phase==='tie'?names(S.tied)+(sel.size===1?`<button class="go" data-a="tiewin">${T.crown(nm([...sel][0]))}</button>`:`<p class="do">${T.tapOne}</p>`):names(ALL)+award(2,T.nobody)}`,
 categories:c=>`<p class="do">${T.nameOne}</p><p class="q">${esc(c)}</p><p class="do">${T.catDo(order(S.turn).map(nm).join(', '))}</p>${names(ALL)}${award(2,T.nobody)}`,
@@ -358,8 +355,10 @@ document.addEventListener('change',e=>{ if(e.target.id==='drvsel'){ past.push(JS
 dlg.addEventListener('close',()=>render());
 $('#resume').addEventListener('click',()=>{ $('#pause').hidden=true; if(S.wasRunning)run(); S.wasRunning=false; render(); });
 
+// A game saved by an older version may use rounds that no longer exist; it cannot be resumed.
+const playable=g=>g?.v===1&&(g.phase==='setup'||(g.rounds||[]).every(k=>KINDS[g.mode||'soft']?.includes(k)));
 function boot(d){
-  const g=d?.S||null, saved=store.get('game'), prefs=store.get('prefs')||(saved?.v===1?saved:null);
+  const g=playable(d?.S)?d.S:null, last=store.get('game'), saved=playable(last)?last:null, prefs=store.get('prefs')||(last?.v===1?last:null);
   if(g&&g.v===1){ S={...g,...keep(g)}; S.running=false; }
   else if(saved?.v===1&&saved.phase!=='setup'&&saved.phase!=='end')S=fresh({...keep(prefs),saved});
   else S=fresh(prefs?keep(prefs):{});
