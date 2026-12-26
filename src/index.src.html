@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Car Game</title>
+<meta name="claude:search" content="A party game for four people in a car on the way to go skiing, played on one phone that the passengers pass around while the driver plays by voice. It has seven kinds of round with voting, trivia, bluffing, word guessing and improvising, plus scores, a pause button and a final podium. Illustrated with a red van in the Alps and coloured like ski runs. A switch changes everything between English and French. Similar to a pub quiz, Taboo or a road trip game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:BC;font-weight:700;src:url(data:font/woff2;base64,@@BC700@@) format("woff2")}
+@font-face{font-family:B;font-weight:500;src:url(data:font/woff2;base64,@@B500@@) format("woff2")}
+@font-face{font-family:B;font-weight:700;src:url(data:font/woff2;base64,@@B700@@) format("woff2")}
+:root{color-scheme:light dark;--snow:light-dark(#fff,#14202e);--ink:light-dark(#14202e,#f3f7fa);--soft:light-dark(#4c5b6b,#b3c2d0);--line:light-dark(#c9d5df,#3a4c5e);--fill:light-dark(#e9f1f7,#22344a);--red:#c8252c;
+--green:light-dark(#1d7443,#12492b);--blue:light-dark(#0b62b0,#0c3f70);--rouge:light-dark(#c0222a,#7a171d);--black:light-dark(#20242b,#0a0c10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--snow);color:var(--ink);font:500 17px/1.45 B,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,.q,.big{font-family:BC,"Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance;overflow-wrap:break-word}
+h1{font-size:52px}h2{font-size:32px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--fill);color:var(--ink);touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px}
+.go{background:var(--red);color:#fff;font-size:20px;min-height:60px;width:100%}
+input,select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--snow);padding:8px 12px;font-size:17px}
+/* setup and end */
+.hero{display:block;width:100%;height:clamp(230px,40vh,400px)}
+.col{max-width:620px;margin:auto;padding:20px 18px 32px;display:grid;gap:18px}
+.seat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.seg{margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{padding-inline:4px}
+.l2{grid-template-columns:1fr 1fr}
+[aria-pressed=true]{background:var(--ink);color:var(--snow)}
+.small{font-size:15px;color:var(--soft)}
+fieldset{border:0;margin:0;padding:0}legend,label{font-weight:700;padding:0}
+.stake{background:var(--fill);border-radius:10px;padding:14px;display:grid;gap:10px}
+.stake button{background:var(--snow);justify-self:start}
+/* play */
+#app{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);align-content:stretch}
+.play{min-height:100%;display:flex;flex-direction:column;background:var(--run);color:#fff}
+.top,.bot{display:flex;gap:8px;align-items:center;padding:10px 14px;max-width:660px;width:100%;margin:0 auto}
+.top b{flex:1;font-size:16px;line-height:1.2;display:flex;align-items:center;gap:9px}
+.top i{width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid #ffffff59;background-clip:padding-box;flex:none}
+.top button,.bot button{background:#0000003d;color:#fff}
+.bot button{flex:1;padding-inline:6px}
+.road{position:relative;height:34px;max-width:632px;width:calc(100% - 28px);margin:0 auto}
+.road::before{content:"";position:absolute;inset:auto 0 3px;border-bottom:3px dashed #ffffff8c}
+.road svg{position:absolute;bottom:4px;width:54px;height:30px;transition:left .5s}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:12px 14px;max-width:660px;width:100%;margin:0 auto}
+.card{background:var(--snow);color:var(--ink);border-radius:16px;padding:22px 18px;display:grid;gap:16px}
+.q{font-size:clamp(31px,8.6vw,44px)}.big{font-size:clamp(46px,14vw,76px)}
+.who{font-weight:700}.do{color:var(--soft)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:8px}.names button{min-height:60px;overflow-wrap:anywhere;line-height:1.15}
+.n4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.n4 button{min-height:64px;font-size:24px}
+.ban{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:21px;font-weight:700;color:light-dark(#b01f26,#ff9a9e);text-decoration:line-through}
+.two{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.clock{font:700 54px/1 BC,sans-serif;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 48px 44px 48px;gap:6px;align-items:center;padding:6px 0;text-align:center}
+.row span{text-align:left;font-weight:700;overflow-wrap:anywhere}.row output{font:700 30px BC,sans-serif}
+.row button{padding:0;font-size:22px}
+dialog{border:0;border-radius:16px;background:var(--snow);color:var(--ink);width:min(440px,calc(100% - 24px));padding:20px;max-height:92%}
+dialog::backdrop{background:#000a}.stack{display:grid;gap:12px}
+#pause{position:fixed;inset:0;background:#0a0c10;color:#fff;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;padding:24px;z-index:9}
+#pause button{background:#fff;color:#14202e;min-height:72px;padding-inline:34px;font-size:20px}
+.pod{display:block;width:100%;height:auto}
+.res{display:grid;gap:4px}.res div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-weight:700}
+@media(prefers-reduced-motion:reduce){.road svg{transition:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="vb"><path d="M14 104V44Q16 18 44 18H176Q200 18 208 38L222 68Q236 72 236 88V104Z"/></clipPath>
+<symbol id="van" viewBox="0 0 250 134">
+<path d="M34 9H206" stroke="#17324d" stroke-width="5" stroke-linecap="round"/><path d="M26 3H200Q210 3 215 -3" fill="none" stroke="#ffb03a" stroke-width="5" stroke-linecap="round"/><path d="M62 5V20M166 5V20" stroke="#17324d" stroke-width="5"/>
+<g clip-path="url(#vb)"><rect width="250" height="134" fill="#d92f33"/><rect y="70" width="250" height="40" fill="#b01f26"/><rect y="16" width="250" height="9" fill="#f7d9cf"/><rect y="67" width="250" height="5" fill="#fff"/></g>
+<path d="M26 34H66V62H24V40Q24 34 26 34ZM74 34H116V62H74ZM124 34H164V62H124ZM172 34H190Q196 34 199 41L208 62H172Z" fill="#cfeaf5"/>
+<g><circle cx="46" cy="50" r="8" fill="#e8b48c"/><path d="M37 48Q38 37 46 37T55 48Z" fill="#1c5d99"/><path d="M36 62Q38 57 46 57T56 62Z" fill="#17324d"/>
+<circle cx="95" cy="50" r="8" fill="#c98d63"/><path d="M86 47Q88 36 95 38T104 47Z" fill="#3b2418"/><path d="M85 62Q87 57 95 57T105 62Z" fill="#2c8a57"/>
+<circle cx="144" cy="50" r="8" fill="#f0c3a0"/><path d="M135 48Q136 37 144 37T153 48Z" fill="#ffb03a"/><circle cx="144" cy="36" r="3" fill="#fff"/><path d="M134 62Q136 57 144 57T154 62Z" fill="#7a2f6b"/>
+<circle cx="186" cy="51" r="8" fill="#e0a57c"/><rect x="184" y="47" width="11" height="4" rx="2" fill="#17324d"/><path d="M176 62Q178 58 186 58T196 62Z" fill="#17324d"/></g>
+<path d="M120 28V104M168 28V104" stroke="#7d1219" stroke-width="2"/><rect x="126" y="78" width="10" height="3" fill="#fff"/><circle cx="228" cy="84" r="6" fill="#ffe9a8"/><rect x="12" y="98" width="228" height="8" rx="4" fill="#dfe6ea"/>
+<g fill="#1b1f26"><circle cx="62" cy="108" r="20"/><circle cx="190" cy="108" r="20"/></g><g fill="#dfe6ea"><circle cx="62" cy="108" r="9"/><circle cx="190" cy="108" r="9"/></g></symbol>
+<symbol id="pine" viewBox="0 0 60 110"><path d="M26 92H34V110H26Z" fill="#5b3a29"/><path d="M30 0Q36 22 48 34Q42 35 40 35Q46 54 56 64Q48 66 44 65Q50 82 60 94Q30 102 0 94Q10 82 16 65Q12 66 4 64Q14 54 20 35Q18 35 12 34Q24 22 30 0Z" fill="#1c5b46"/><path d="M30 0Q36 22 48 34Q42 35 40 35Q46 54 56 64Q48 66 44 65Q50 82 60 94Q46 99 30 99Z" fill="#134536"/><path d="M30 0Q34 14 38 21Q30 18 23 22Q27 12 30 0ZM14 58Q24 50 34 57Q24 55 8 64ZM10 84Q24 76 36 83Q20 82 3 93Z" fill="#fff"/></symbol>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8fd6"/><stop offset="1" stop-color="#bfe3f4"/></linearGradient>
+</defs></svg>
+<div id="app"></div>
+<div id="pause" role="dialog" aria-labelledby="pq" hidden><div class="big" id="pq"></div><p id="pt"></p><button id="resume"></button></div>
+<dialog id="dlg"></dialog>
+<script>
+@@CONTENT@@
+@@CONTENT_FR@@
+</script>
+<script>
+{
+const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const R={majority:{run:'green',turns:4},truefalse:{run:'blue',turns:5},closest:{run:'blue',turns:4},categories:{run:'blue',turns:3},hotseat:{run:'red',turns:4},taboo:{run:'red',turns:4},pitch:{run:'black',turns:4}};
+const VAR={green:'--green',blue:'--blue',red:'--rouge',black:'--black'};
+// Every word on screen that is not a card, once per language.
+const TEXT={
+en:{
+nick:['The Snowplough','Button Lift','Vin Chaud','Off Piste'],
+run:{green:'Green run',blue:'Blue run',red:'Red run',black:'Black run'},sep:': ',
+rounds:{
+majority:['Match the car','I read out a question about the people in this car. On three, everybody says one name out loud, and you may name yourself. If you named the most popular man, you score a point. If the car is split, nobody does.'],
+truefalse:['True or off piste','I read out a statement. On three, everybody says “true” or “false” out loud. One point if you are right. Changing your answer because of somebody’s face is cheating.'],
+closest:['Closest wins','Every answer is a number. Guess out loud in the order I call you, and no copying a number. The closest guess scores two points.'],
+categories:['Last man talking','I give a category. Go round the car, one answer each. If you repeat, invent or hesitate for three seconds, you are out. The last man in scores two points.'],
+hotseat:['Hot seat','One of us gets a horrible choice. On three, he says what he would do, and the other three say what they think he will pick. One point for each man who knows him that well.'],
+taboo:['Don’t say it','Make the others guess the word without saying it or any of the banned words. You have 45 seconds, and each word scores a point, up to four. When it is the driver’s turn, the rest of us describe and only he may answer.'],
+pitch:['Talk your way out','I give you a situation, and you talk for thirty seconds. Then each of the others says “sold” or “not sold”. One point for every “sold”.']},
+len:{short:['Short','4 rounds'],normal:['Normal','7 rounds'],long:['Long','10 rounds']},
+pts:n=>n+(n===1?' point':' points'), give:(p,many)=>`Give ${p}${many?' each':''}`,
+likely:c=>`Who in this car is most likely to ${c}?`, likelyDo:'One, two, three: everybody says a name. Tap each man who said the most popular name.', split:'Split car, nobody scores',
+tfDo:'One, two, three: “true” or “false”, all together.', show:'Show the answer', yes:'True', no:'False', right:'Who got it right?', shame:'Nobody. Shameful.',
+orderDo:o=>`Guess in this order: ${o}.`, closestQ:'Who was closest?', crown:n=>`Crown ${n}`, tapOne:'Tap one name to finish the game.', nobody:'Nobody scores',
+nameOne:'Name one each:', catDo:o=>`Go in this order: ${o}. The last man still in wins.`,
+hot:n=>`${n}, you are in the hot seat.`, rather:(a,b)=>`Would you rather ${a}, ${/^or /.test(b)?'':'or '}${b}?`, hotDo:n=>`One, two, three: everybody says what ${n} will choose. Tap the men who got him right.`, unknown:'Nobody knows him',
+talk:n=>`${n}, talk your way out of this.`, finished:'He has finished', carry:'Carry on', start30:'Start the 30 seconds', sold:n=>`How many of you are sold on ${n}?`, soldDo:'Each of the other three says “sold” or “not sold”.', soldX2:' Last round, so each one counts double.',
+up:n=>`Time is up for ${n}.`, guessed:(g,p)=>`${g} guessed, ${p}`, next:'Next', dGuess:n=>`${n}, you guess. Everybody else describes.`, describe:n=>`${n}, you describe. Everybody else guesses.`, dHold:(h,n)=>`${h} holds the phone and shows the words to the other passenger only. Eyes on the road, ${n}.`, hide:'Hold the phone so that nobody else can see it.', start45:'Start the 45 seconds', word:n=>`Word ${n} of 4. Do not read this one out.`, banned:'Banned words', skip:'Skip', got:'Got it', left:'Seconds left',
+heroAlt:'A red van with skis on the roof and four friends inside, driving through the Alps', intro:'Four friends, one phone, one driver who never touches it. The passengers read everything out loud and the driver plays with his voice.', resume:'Carry on with your last game', who:'Who is in the car, and who is driving?', name:'Name', driver:'Driver', long:'How long is the drive?', lang:'Language', stakeT:'What you are playing for', stakeB:'Another stake', start:'Start the game', foot:'If the driver says “road”, everybody goes quiet and the phone holder taps Pause. Once this page is open it needs no signal, so keep the tab open.', winner:'the winner', loser:'the loser',
+pass:n=>`Pass the phone to ${n}. Read this out loud.`, dbl:'This is the last round, so every point counts double.', ready:'Everybody ready', tieDo:n=>`Tie-break: ${n.join(' against ')}. Closest guess takes the game.`, phone:n=>`Phone to ${n}.`, tie:'Tie-break', one:'One question', round:(a,b)=>`Round ${a} of ${b}`, menu:'Menu', undo:'Undo', pause:'Pause', swap:'Swap card',
+podAlt:'A podium in the snow with the loser head first in a snowdrift', wins:n=>`${n} wins`, pay:'Time to pay up', level:(a,b,w)=>`${a} and ${b} are level at the bottom. ${w} decides who pays.`, again:'Play again, same four', undoLast:'Undo the last tap', home:'Back to the start',
+scores:'Scores', minus:n=>`Take a point from ${n}`, plus:n=>`Give a point to ${n}`, driving:'Who is driving now?', leave:'Leave this game', back:'Back to the game',
+quiet:'Quiet, please', quietDo:'The driver needs his brain back.<br>The clock is stopped.', calm:'Road is calm, carry on'},
+fr:{
+nick:['Chasse-Neige','Tire-Fesses','Vin Chaud','Hors-Piste'],
+run:{green:'Piste verte',blue:'Piste bleue',red:'Piste rouge',black:'Piste noire'},sep:' : ',
+rounds:{
+majority:['Tous d’accord','Je lis une question sur les gens de cette voiture. À trois, chacun dit un prénom à voix haute, et tu peux dire le tien. Si tu as cité celui qui revient le plus, tu marques un point. En cas d’égalité, personne ne marque.'],
+truefalse:['Vrai ou hors-piste','Je lis une affirmation. À trois, tout le monde dit « vrai » ou « faux » à voix haute. Un point si tu as raison. Changer d’avis en voyant la tête d’un autre, c’est tricher.'],
+closest:['Au plus proche','Chaque réponse est un nombre. Donnez votre estimation à voix haute, dans l’ordre que j’annonce, sans reprendre un nombre déjà dit. Le plus proche marque deux points.'],
+categories:['Le dernier qui parle','Je donne une catégorie. On fait le tour de la voiture, une réponse chacun. Si tu répètes, si tu inventes ou si tu hésites trois secondes, tu es éliminé. Le dernier en course marque deux points.'],
+hotseat:['Sur la sellette','L’un de nous reçoit un choix horrible. À trois, il dit ce qu’il ferait, et les trois autres disent ce qu’il va choisir selon eux. Un point pour chacun de ceux qui le connaissent aussi bien.'],
+taboo:['Ne le dis pas','Fais deviner le mot sans le dire et sans dire les mots interdits. Tu as 45 secondes, et chaque mot trouvé vaut un point, quatre au maximum. Quand c’est le tour du conducteur, les autres décrivent et lui seul peut répondre.'],
+pitch:['Sors-toi de là','Je te donne une situation et tu parles pendant trente secondes. Ensuite, chacun des autres dit « vendu » ou « pas vendu ». Un point par « vendu ».']},
+len:{short:['Court','4 manches'],normal:['Normal','7 manches'],long:['Long','10 manches']},
+pts:n=>n+(n<2?' point':' points'), give:(p,many)=>`Donner ${p}${many?' à chacun':''}`,
+likely:c=>`Dans cette voiture, qui risque le plus ${c} ?`, likelyDo:'Un, deux, trois : chacun dit un prénom. Touche tous ceux qui ont dit le prénom le plus cité.', split:'Égalité, personne ne marque',
+tfDo:'Un, deux, trois : « vrai » ou « faux », tous ensemble.', show:'Voir la réponse', yes:'Vrai', no:'Faux', right:'Qui avait raison ?', shame:'Personne. La honte.',
+orderDo:o=>`Répondez dans cet ordre : ${o}.`, closestQ:'Qui était le plus proche ?', crown:n=>`Couronner ${n}`, tapOne:'Touche un prénom pour finir la partie.', nobody:'Personne ne marque',
+nameOne:'Citez, chacun son tour :', catDo:o=>`Dans cet ordre : ${o}. Le dernier en course gagne.`,
+hot:n=>`${n}, tu es sur la sellette.`, rather:(a,b)=>`Tu préfères ${a} ou ${b} ?`, hotDo:n=>`Un, deux, trois : ${n} donne son choix et les autres disent leur pronostic. Touche ceux qui ont vu juste.`, unknown:'Personne ne le connaît',
+talk:n=>`${n}, sors-toi de là.`, finished:'Il a fini', carry:'Reprendre', start30:'Lancer les 30 secondes', sold:n=>`${n} vous a convaincus ? Combien de « vendu » ?`, soldDo:'Chacun des trois autres dit « vendu » ou « pas vendu ».', soldX2:' Dernière manche : chaque « vendu » compte double.',
+up:n=>`${n}, c’est fini.`, guessed:(g,p)=>`${g} ${g<2?'mot trouvé':'mots trouvés'}, ${p}`, next:'Suivant', dGuess:n=>`${n}, tu devines. Les autres décrivent.`, describe:n=>`${n}, tu décris. Les autres devinent.`, dHold:(h,n)=>`${h} tient le téléphone et montre les mots à l’autre passager seulement. ${n}, regarde la route.`, hide:'Tiens le téléphone pour que personne d’autre ne le voie.', start45:'Lancer les 45 secondes', word:n=>`Mot ${n} sur 4. Celui-ci, ne le lis pas à voix haute.`, banned:'Mots interdits', skip:'Passer', got:'Trouvé', left:'Secondes restantes',
+heroAlt:'Un van rouge avec des skis sur le toit et quatre amis à bord, sur une route des Alpes', intro:'Quatre amis, un téléphone et un conducteur qui n’y touche jamais. Les passagers lisent tout à voix haute et le conducteur joue à la voix.', resume:'Reprendre la dernière partie', who:'Qui est dans la voiture, et qui conduit ?', name:'Prénom', driver:'Conduit', long:'La route est longue ?', lang:'Langue', stakeT:'Ce que vous jouez', stakeB:'Un autre enjeu', start:'Lancer la partie', foot:'Si le conducteur dit « route », tout le monde se tait et celui qui tient le téléphone touche Pause. Une fois la page ouverte, elle marche sans réseau, alors garde l’onglet ouvert.', winner:'le gagnant', loser:'le perdant',
+pass:n=>`Le téléphone passe à ${n}. Lis ceci à voix haute.`, dbl:'C’est la dernière manche : tous les points comptent double.', ready:'Tout le monde est prêt', tieDo:n=>`Départage : ${n.join(' contre ')}. Le plus proche gagne la partie.`, phone:n=>`Le téléphone passe à ${n}.`, tie:'Départage', one:'Une seule question', round:(a,b)=>`Manche ${a} sur ${b}`, menu:'Menu', undo:'Annuler', pause:'Pause', swap:'Autre carte',
+podAlt:'Un podium dans la neige, avec le perdant planté la tête la première dans la poudreuse', wins:n=>`${n} gagne`, pay:'L’heure de payer', level:(a,b,w)=>`${a} et ${b} sont à égalité en bas. ${w} décide qui paie.`, again:'Rejouer, mêmes joueurs', undoLast:'Annuler la dernière action', home:'Retour au début',
+scores:'Scores', minus:n=>`Retirer un point : ${n}`, plus:n=>`Ajouter un point : ${n}`, driving:'Qui conduit maintenant ?', leave:'Quitter la partie', back:'Retour au jeu',
+quiet:'Silence', quietDo:'Le conducteur a besoin de son cerveau.<br>Le chrono est arrêté.', calm:'C’est calme, on reprend'}
+};
+// French keeps ? ! : ; and « » on the same line as their word.
+const nb=x=>typeof x==='string'?x.replace(/ ([?!:;»])/g,'\u00a0$1').replace(/« /g,'«\u00a0').replace(/(\d) (?=\d{3})/g,'$1\u00a0'):typeof x==='function'?(...a)=>nb(x(...a)):Array.isArray(x)?x.map(nb):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,nb(v)])):x;
+const CARDS={en:DECKS,fr:nb(DECKS_FR)}, BETS={en:STAKES,fr:nb(STAKES_FR)}; TEXT.fr=nb(TEXT.fr);
+let lang='en', T=TEXT.en;
+const store={get(k){try{return JSON.parse(localStorage.getItem('cargame.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('cargame.'+k,JSON.stringify(v))}catch{}}};
+const rnd=n=>Math.floor(Math.random()*n);
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const setLang=l=>{ lang=TEXT[l]?l:'en'; T=TEXT[lang]; document.documentElement.lang=lang; $('#pq').textContent=T.quiet; $('#pt').innerHTML=T.quietDo; $('#resume').textContent=T.calm; };
+setLang(store.get('lang')||(/^fr/i.test(navigator.language)?'fr':'en'));
+let seen=store.get('seen')||{}, past=[], sel=new Set(), S;
+const fresh=(o={})=>({v:1,phase:'setup',names:['','','',''],driver:0,len:'normal',stake:rnd(STAKES.length),...o});
+const nm=i=>esc(S.names[i].trim()||T.nick[i]);
+const riders=()=>[0,1,2,3].filter(i=>i!==S.driver);
+const kind=()=>S.rounds[S.ri], mult=()=>S.ri===S.rounds.length-1?2:1;
+const order=o=>[0,1,2,3].map(i=>(i+o)%4);
+
+// Unseen cards first, across games on this phone; a deck refills when it is used up.
+function draw(k){
+  let used=seen[k]||[]; if(used.length>=DECKS[k].length)used=used.slice(-1);
+  const free=DECKS[k].map((_,i)=>i).filter(i=>!used.includes(i)), c=free[rnd(free.length)];
+  seen[k]=[...used,c]; store.set('seen',seen); return c;
+}
+function plan(len){
+  const all=mix(Object.keys(R).filter(k=>k!=='pitch'));
+  if(len==='short')return [...all.slice(0,3),'pitch'];
+  if(len==='normal')return [...all,'pitch'];
+  const more=mix(all).slice(0,3); if(more[0]===all[5])more.reverse();
+  return [...all,...more,'pitch'];
+}
+const save=()=>store.set('game',S);
+function act(f){ past.push(JSON.stringify(S)); if(past.length>40)past.shift(); f(); sel.clear(); save(); render(); scrollTo(0,0); }
+function undo(){ if(!past.length)return; stop(); S=JSON.parse(past.pop()); if(S.left!=null)S.running=false; sel.clear(); save(); render(); }
+
+function startGame(){ act(()=>{ Object.assign(S,{phase:'intro',score:[0,0,0,0],rounds:plan(S.len),ri:0,ti:0,off:rnd(4),holdOff:rnd(3)}); deal(); }); }
+function deal(){ // set up the current turn
+  const k=kind(); S.turn=(S.off+S.ti)%4; S.step='ask'; S.card=draw(k); S.got=0; S.running=false;
+  S.left=k==='pitch'?30:k==='taboo'?45:null;
+  const r=riders(); S.holder=r[(S.holdOff+S.ri)%3];
+  if(k==='taboo'){ if(S.turn!==S.driver)S.holder=S.turn; }
+  else if(k==='pitch'&&S.holder===S.turn)S.holder=r[(r.indexOf(S.turn)+1)%3];
+}
+function next(){
+  stop(); S.ti++;
+  if(S.ti<R[kind()].turns){ deal(); S.phase='card'; return; }
+  S.ti=0; S.ri++; S.off=(S.off+1)%4;
+  if(S.ri<S.rounds.length){ deal(); S.phase='intro'; return; }
+  S.ri--; finish();
+}
+function finish(){
+  const m=Math.max(...S.score), top=[0,1,2,3].filter(i=>S.score[i]===m);
+  if(top.length>1){ S.phase='tie'; S.tied=top; S.card=draw('closest'); S.step='ask'; S.left=null; }
+  else S.phase='end';
+}
+const give=(ids,p)=>ids.forEach(i=>S.score[i]+=p*mult());
+
+/* clock */
+let tick=null, ends=0, ac=null;
+function beep(){ try{ for(const t of [0,.25,.5]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=720;g.gain.value=.25;o.connect(g).connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)} }catch{} try{navigator.vibrate?.([150,80,150])}catch{} }
+function run(){ stop(); try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}
+  S.running=true; ends=Date.now()+S.left*1000;
+  tick=setInterval(()=>{ S.left=Math.max(0,(ends-Date.now())/1000); const c=$('.clock'); if(c)c.textContent=Math.ceil(S.left);
+    if(S.left<=0){ stop(); beep(); S.step='score'; sel.clear(); save(); render(); } },200); }
+function stop(){ clearInterval(tick); tick=null; if(S)S.running=false; }
+
+/* views */
+const names=ids=>`<div class="names">${ids.map(i=>`<button data-a="pick" data-i="${i}" id="p${i}" aria-pressed="${sel.has(i)}">${nm(i)}</button>`).join('')}</div>`;
+const award=(p,none)=>`<button class="go" data-a="award" data-p="${p}" id="award">${sel.size?T.give(T.pts(p*mult()),sel.size>1):none}</button>`;
+const langs=()=>`<div class="seg l2">${[['en','English'],['fr','Français']].map(([k,v])=>`<button data-a="lang" data-k="${k}" id="lang-${k}" lang="${k}" aria-pressed="${lang===k}">${v}</button>`).join('')}</div>`;
+const stake=(w,l)=>BETS[lang][S.stake].replaceAll('{w}',w).replaceAll('{l}',l).replace(/(^|\. )([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+const ALL=[0,1,2,3];
+const V={
+majority:c=>`<p class="q">${T.likely(esc(c))}</p><p class="do">${T.likelyDo}</p>${names(ALL)}${award(1,T.split)}`,
+truefalse:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.tfDo}</p><button class="go" data-a="reveal">${T.show}</button>`
+ :`<p class="do">${esc(c[0])}</p><p class="big">${c[1]?T.yes:T.no}</p><p>${esc(c[2])}</p><p class="who">${T.right}</p>${names(ALL)}${award(1,T.shame)}`,
+closest:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.orderDo(order(S.turn).filter(i=>S.phase!=='tie'||S.tied.includes(i)).map(nm).join(', '))}</p><button class="go" data-a="reveal">${T.show}</button>`
+ :`<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p><p>${esc(c[2])}</p><p class="who">${T.closestQ}</p>${S.phase==='tie'?names(S.tied)+(sel.size===1?`<button class="go" data-a="tiewin">${T.crown(nm([...sel][0]))}</button>`:`<p class="do">${T.tapOne}</p>`):names(ALL)+award(2,T.nobody)}`,
+categories:c=>`<p class="do">${T.nameOne}</p><p class="q">${esc(c)}</p><p class="do">${T.catDo(order(S.turn).map(nm).join(', '))}</p>${names(ALL)}${award(2,T.nobody)}`,
+hotseat:c=>`<p class="who">${T.hot(nm(S.turn))}</p><p class="q">${T.rather(esc(c[0]),esc(c[1]))}</p><p class="do">${T.hotDo(nm(S.turn))}</p>${names(ALL.filter(i=>i!==S.turn))}${award(1,T.unknown)}`,
+pitch:c=>S.step==='ask'?`<p class="who">${T.talk(nm(S.turn))}</p><p class="q">${esc(c)}</p>${clock()}<button class="go" data-a="${S.running?'done':'run'}">${S.running?T.finished:S.left<30?T.carry:T.start30}</button>`
+ :`<p class="do">${esc(c)}</p><p class="q">${T.sold(nm(S.turn))}</p><p class="do">${T.soldDo}${mult()>1?T.soldX2:''}</p><div class="n4">${[0,1,2,3].map(n=>`<button data-a="sold" data-n="${n}">${n}</button>`).join('')}</div>`,
+taboo:c=>{ const d=S.turn===S.driver;
+ if(S.step==='score')return `<p class="who">${T.up(nm(S.turn))}</p><p class="q">${T.guessed(S.got,T.pts(S.got*mult()))}</p><button class="go" data-a="tabdone">${T.next}</button>`;
+ if(!S.running&&S.left===45)return `<p class="q">${d?T.dGuess(nm(S.turn)):T.describe(nm(S.turn))}</p><p class="do">${d?T.dHold(nm(S.holder),nm(S.turn)):T.hide}</p><button class="go" data-a="run">${T.start45}</button>`;
+ return `<p class="do">${T.word(S.got+1)}</p><p class="big">${esc(c[0])}</p><p class="do">${T.banned}</p><ul class="ban">${c.slice(1).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>${clock()}${S.running?`<div class="two"><button data-a="skip">${T.skip}</button><button class="go" data-a="got">${T.got}</button></div>`:`<button class="go" data-a="run">${T.carry}</button>`}`; }
+};
+const clock=()=>`<div class="clock" role="timer" aria-label="${T.left}">${Math.ceil(S.left)}</div>`;
+
+function hero(){ return `<svg class="hero" viewBox="0 0 800 460" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${T.heroAlt}">
+<rect width="800" height="460" fill="url(#sky)"/><circle cx="560" cy="92" r="38" fill="#fff3c9"/>
+<path d="M0 270L90 175L150 225L255 110L345 215L420 160L520 255L640 130L730 215L800 170V400H0Z" fill="#a9cfe6"/>
+<path d="M120 340L265 175L330 90Q342 78 354 92L420 172L470 215L600 340Z" fill="#fff"/><path d="M342 83Q350 86 354 92L420 172L470 215L600 340H400L368 262L385 215L345 165Z" fill="#86b4d6"/><path d="M342 83L330 90L265 175L296 160L312 178L345 165Z" fill="#eaf5fb"/>
+<path d="M-20 350L110 215Q124 203 138 217L280 350Z" fill="#eef7fc"/><path d="M124 209Q132 210 138 217L280 350H160L132 280L146 250Z" fill="#74a5cb"/>
+<path d="M480 350L650 190Q664 180 676 192L830 350Z" fill="#eef7fc"/><path d="M664 186Q671 187 676 192L830 350H700L664 290L682 245Z" fill="#74a5cb"/>
+<path d="M0 330Q180 270 380 318T800 300V460H0Z" fill="#dcecf6"/>
+${[[60,262,50],[118,272,40],[212,262,46],[232,274,38],[512,262,48],[572,268,42],[606,254,54],[742,250,52]].map(([x,y,w])=>`<use href="#pine" x="${x}" y="${y}" width="${w}" height="${w*1.83}"/>`).join('')}
+<path d="M0 372Q220 330 420 362T800 346V460H0Z" fill="#fff"/><path d="M0 414Q240 376 430 398T800 388V432Q560 446 400 440T0 460Z" fill="#46515e"/><path d="M0 437Q240 400 430 419T800 410" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="26 20"/>
+<ellipse cx="400" cy="424" rx="120" ry="8" fill="#0004"/><use href="#van" x="280" y="296" width="238" height="128"/>
+<use href="#pine" x="146" y="300" width="70" height="128"/><use href="#pine" x="590" y="292" width="74" height="135"/></svg>`; }
+
+function setup(){
+ return hero()+`<div class="col"><div><h1>Car Game</h1><p>${T.intro}</p></div>
+<fieldset><legend>${T.lang}</legend>${langs()}</fieldset>
+${S.saved?`<button class="go" data-a="resume" id="res">${T.resume}</button>`:''}
+<fieldset><legend>${T.who}</legend>${ALL.map(i=>`<div class="seat"><input id="n${i}" data-n="${i}" maxlength="18" autocomplete="off" autocapitalize="words" aria-label="${T.name} ${i+1}" placeholder="${T.nick[i]}" value="${esc(S.names[i])}"><button data-a="drv" data-i="${i}" id="d${i}" aria-pressed="${S.driver===i}">${T.driver}</button></div>`).join('')}</fieldset>
+<fieldset><legend>${T.long}</legend><div class="seg">${Object.entries(T.len).map(([k,v])=>`<button data-a="len" data-k="${k}" aria-pressed="${S.len===k}">${v[0]}<br><span style="font-weight:500">${v[1]}</span></button>`).join('')}</div></fieldset>
+<div class="stake"><b>${T.stakeT}</b><p>${stake(T.winner,T.loser)}</p><button data-a="stake">${T.stakeB}</button></div>
+<button class="go" data-a="start" id="start">${T.start}</button>
+<p class="small">${T.foot}</p></div>`; }
+
+function play(){
+ const k=S.phase==='tie'?'closest':kind(), r=R[k], c=CARDS[lang][k][S.card], intro=S.phase==='intro', tie=S.phase==='tie';
+ const total=S.rounds.reduce((a,x)=>a+R[x].turns,0), done=tie?total:S.rounds.slice(0,S.ri).reduce((a,x)=>a+R[x].turns,0)+S.ti;
+ const body=intro?`<div class="card"><p class="who">${T.pass(nm(S.holder))}</p><h2 style="font-size:44px">${T.rounds[k][0]}</h2><p style="font-size:19px">${T.rounds[k][1]}</p>${mult()>1?'<p class="who">${T.dbl}</p>':''}<button class="go" data-a="begin" id="begin">${T.ready}</button></div>`
+ :`<div class="card">${tie?`<p class="who">${T.tieDo(S.tied.map(nm))}</p>`:''}${!tie&&S.ti&&k==='pitch'&&S.step==='ask'&&!S.running&&S.left===30?`<p class="do">${T.phone(nm(S.holder))}</p>`:''}${V[k](c)}</div>`;
+ return `<div class="play" style="--run:var(${VAR[tie?'black':r.run]})"><div class="top"><b><i></i><span>${tie?T.tie:T.run[r.run]+T.sep+T.rounds[k][0]}<br><span style="font-weight:500">${tie?T.one:T.round(S.ri+1,S.rounds.length)}</span></span></b><button data-a="scores">${T.menu}</button></div>
+<div class="road"><svg style="left:calc((100% - 54px)*${(done/total).toFixed(3)})" aria-hidden="true"><use href="#van" width="54" height="29"/></svg></div>
+<main>${body}</main>
+<div class="bot"><button data-a="undo" ${past.length?'':'disabled style="opacity:.4"'}>${T.undo}</button><button data-a="pause" id="pz">${T.pause}</button>${intro||k==='taboo'||S.step!=='ask'||S.running?'':`<button data-a="swap">${T.swap}</button>`}</div></div>`; }
+
+function end(){
+ const rank=[...ALL].sort((a,b)=>S.score[b]-S.score[a]||(b===S.champ)-(a===S.champ)), w=rank[0], l=rank[3];
+ const man=(x,y,col,hat)=>`<g transform="translate(${x} ${y})"><path d="M-22 0Q-24 -52 0 -52T22 0Z" fill="${col}"/><path d="M4 -51Q24 -48 22 0H6Z" fill="#0002"/><circle cy="-66" r="17" fill="#e8b48c"/><path d="M-18 -70Q-16 -90 0 -90T18 -70Z" fill="${hat}"/><circle cy="-91" r="5" fill="#fff"/><rect x="-13" y="-70" width="26" height="8" rx="4" fill="#17324d"/></g>`;
+ return `<svg class="pod" viewBox="0 0 400 262" role="img" aria-label="${T.podAlt}"><rect width="400" height="262" fill="url(#sky)"/><path d="M0 170L70 90L120 140L200 50L280 145L330 100L400 165V262H0Z" fill="#a9cfe6"/><path d="M0 216Q200 190 400 216V262H0Z" fill="#fff"/>
+${man(85,176,'#2c8a57','#ffb03a')}${man(155,140,'#c8252c','#17324d')}${man(225,194,'#7a2f6b','#1c5d99')}
+<path d="M50 176H120V236H50ZM190 194H260V236H190Z" fill="#cfdde7"/><path d="M120 140H190V236H120Z" fill="#fff"/><path d="M176 140H190V236H176ZM108 176H120V236H108ZM248 194H260V236H248Z" fill="#9fbbd0"/>
+<g font-family="BC,sans-serif" font-weight="700" font-size="38" fill="#14202e" text-anchor="middle"><text x="148" y="196">1</text><text x="79" y="220">2</text><text x="219" y="229">3</text></g>
+<g stroke-linecap="round" fill="none"><path d="M326 222L318 178M342 222L352 180" stroke="#17324d" stroke-width="13"/><path d="M296 168L340 184M334 188L376 168" stroke="#ffb03a" stroke-width="6"/></g><path d="M272 240Q296 204 334 204Q374 204 396 240Q334 252 272 240Z" fill="#fff"/><path d="M340 204Q376 208 396 240Q374 245 350 246Q362 222 340 204Z" fill="#cfe2ef"/></svg>
+<div class="col"><h1>${T.wins(nm(w))}</h1><div class="res">${rank.map(i=>`<div><span>${nm(i)}</span><span>${T.pts(S.score[i])}</span></div>`).join('')}</div>
+<div class="stake"><b>${T.pay}</b><p style="font-size:20px">${stake(nm(w),nm(l))}</p>${S.score[rank[2]]===S.score[l]?`<p class="small">${T.level(nm(rank[2]),nm(l),nm(w))}</p>`:''}</div>
+<button class="go" data-a="again">${T.again}</button><button data-a="undo">${T.undoLast}</button><button data-a="home">${T.home}</button></div>`; }
+
+function render(){ app.innerHTML=S.phase==='setup'?setup():S.phase==='end'?end():play(); }
+
+function scores(){ dlg.innerHTML=`<div class="stack"><h2>${T.scores}</h2><div>${ALL.map(i=>`<div class="row"><span>${nm(i)}</span><button data-a="adj" data-i="${i}" data-d="-1" aria-label="${T.minus(nm(i))}">−</button><output>${S.score[i]}</output><button data-a="adj" data-i="${i}" data-d="1" aria-label="${T.plus(nm(i))}">+</button></div>`).join('')}</div>
+<label for="drvsel">${T.driving}</label><select id="drvsel">${ALL.map(i=>`<option value="${i}" ${i===S.driver?'selected':''}>${nm(i)}</option>`).join('')}</select>
+<b>${T.lang}</b>${langs()}
+<button data-a="home">${T.leave}</button><button class="go" data-a="close">${T.back}</button></div>`; if(!dlg.open)dlg.showModal(); }
+function pause(){ const was=S.running; stop(); S.wasRunning=was; save(); render(); $('#pause').hidden=false; $('#resume').focus(); }
+
+const A={
+start:startGame,
+begin:()=>act(()=>S.phase='card'),
+reveal:()=>act(()=>S.step='score'),
+pick:b=>{ const i=+b.dataset.i, one=S.phase==='tie'||kind()==='categories'; if(sel.has(i))sel.delete(i); else{ if(one)sel.clear(); sel.add(i);} render(); $('#p'+i)?.focus({preventScroll:true}); },
+award:b=>act(()=>{ give([...sel],+b.dataset.p); next(); }),
+sold:b=>act(()=>{ give([S.turn],+b.dataset.n); next(); }),
+run:()=>{ run(); save(); render(); },
+done:()=>{ stop(); act(()=>S.step='score'); },
+got:()=>act(()=>{ S.got++; if(S.got>=4){ stop(); S.step='score'; } else S.card=draw('taboo'); }),
+skip:()=>act(()=>S.card=draw('taboo')),
+tabdone:()=>act(()=>{ give([S.turn],S.got); next(); }),
+tiewin:()=>act(()=>{ S.champ=[...sel][0]; S.score[S.champ]++; S.phase='end'; }),
+swap:()=>act(()=>S.card=draw(S.phase==='tie'?'closest':kind())),
+undo, pause,
+scores:()=>{ if(S.running){ stop(); render(); } scores(); },
+adj:b=>{ past.push(JSON.stringify(S)); S.score[+b.dataset.i]=Math.max(0,S.score[+b.dataset.i]+ +b.dataset.d); save(); scores(); },
+close:()=>{ dlg.close(); render(); },
+home:()=>{ stop(); if(dlg.open)dlg.close(); const g=S; past=[]; S=fresh({names:g.names,driver:g.driver,len:g.len,saved:g.phase==='end'?null:g}); if(g.phase!=='end')store.set('game',g); else store.set('game',S); render(); scrollTo(0,0); },
+again:()=>{ past=[]; S=fresh({names:S.names,driver:S.driver,len:S.len}); startGame(); },
+resume:()=>{ S=S.saved; S.running=false; past=[]; save(); render(); scrollTo(0,0); },
+drv:b=>{ S.driver=+b.dataset.i; render(); $('#d'+S.driver).focus({preventScroll:true}); },
+lang:b=>{ setLang(b.dataset.k); store.set('lang',lang); render(); if(dlg.open)scores(); (dlg.open?dlg:app).querySelector('#lang-'+lang)?.focus({preventScroll:true}); },
+len:b=>{ S.len=b.dataset.k; render(); },
+stake:()=>{ S.stake=(S.stake+1)%STAKES.length; render(); }
+};
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-a]'); if(b&&!b.disabled)A[b.dataset.a](b); });
+document.addEventListener('input',e=>{ if(e.target.dataset.n!=null&&e.target.tagName==='INPUT')S.names[+e.target.dataset.n]=e.target.value; });
+document.addEventListener('change',e=>{ if(e.target.id==='drvsel'){ past.push(JSON.stringify(S)); S.driver=+e.target.value; const r=riders();
+  if(S.holder===S.driver)S.holder=r[0];
+  if(S.phase!=='tie'&&kind()==='taboo'&&S.turn!==S.driver)S.holder=S.turn;
+  save(); } });
+dlg.addEventListener('close',()=>render());
+$('#resume').addEventListener('click',()=>{ $('#pause').hidden=true; if(S.wasRunning)run(); S.wasRunning=false; render(); });
+
+function boot(d){
+  const g=d?.S||null, saved=store.get('game');
+  if(g&&g.v===1){ S=g; S.running=false; }
+  else if(saved?.v===1&&saved.phase!=='setup'&&saved.phase!=='end')S=fresh({names:saved.names,driver:saved.driver,len:saved.len,saved});
+  else S=fresh(saved?.v===1?{names:saved.names,driver:saved.driver,len:saved.len}:{});
+  render();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S}));
+if(hot?.ready)hot.ready(boot); else boot(hot?.data);
+}
+</script></body></html>
