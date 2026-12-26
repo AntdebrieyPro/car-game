@@ -15,6 +15,7 @@ for mark, text in {
     "@@CONTENT@@": (src / "content.js").read_text(encoding="utf-8"),
     "@@CONTENT_FR@@": (src / "content.fr.js").read_text(encoding="utf-8"),
     "@@CONTENT_HOT@@": (src / "content.hot.js").read_text(encoding="utf-8"),
+    "@@CONTENT_CULTURE@@": (src / "content.culture.js").read_text(encoding="utf-8"),
     "@@BC700@@": font("barlow-condensed-latin-700-normal"),
     "@@B500@@": font("barlow-latin-500-normal"),
     "@@B700@@": font("barlow-latin-700-normal"),

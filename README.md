@@ -6,7 +6,7 @@ A party game for four friends in a car on the way to go skiing. One phone, passe
 
 ## Change the cards
 
-1. Edit `src/content.js` (English) and `src/content.fr.js` (French). Keep both lists in the same order, card for card. The 18+ cards are in `src/content.hot.js`, both languages in one file.
+1. Edit `src/content.js` (English) and `src/content.fr.js` (French). Keep both lists in the same order, card for card. The general knowledge cards are in `src/content.culture.js` and the 18+ cards in `src/content.hot.js`, both languages in one file.
 2. Run `python3 build.py` to rebuild `index.html`.
 
 Rules and button texts are in `src/index.src.html`. The Barlow fonts are under the SIL Open Font License, in `src/fonts/LICENSE`.
