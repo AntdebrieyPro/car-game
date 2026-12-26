@@ -98,10 +98,12 @@ dialog::backdrop{background:#000a}.stack{display:grid;gap:12px}
 {
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const R={majority:{run:'green',turns:4},truefalse:{run:'blue',turns:5},closest:{run:'blue',turns:4},categories:{run:'blue',turns:3},hotseat:{run:'red',turns:4},taboo:{run:'red',turns:4},pitch:{run:'black',turns:4},quiz:{run:'red',turns:5}};
+const R={majority:{run:'green',turns:4},truefalse:{run:'blue',turns:5},closest:{run:'blue',turns:4},categories:{run:'blue',turns:3},hotseat:{run:'red',turns:4},taboo:{run:'red',turns:4},pitch:{run:'black',turns:4},quiz:{run:'red',turns:5},relay:{run:'green',turns:6}};
 // The kinds of round each version offers, in the order of the start screen.
 const PARTY=['majority','truefalse','closest','categories','hotseat','taboo','pitch'];
-const KINDS={soft:PARTY,culture:['quiz','truefalse','closest','categories'],hot:PARTY};
+const SOURCE={relay:'quiz'}; // kinds that share another kind's cards
+const src=k=>SOURCE[k]||k;
+const KINDS={soft:PARTY,culture:['quiz','relay','truefalse','closest','categories'],hot:PARTY};
 const VAR={green:'--green',blue:'--blue',red:'--rouge',black:'--black'};
 // Every word on screen that is not a card, once per language.
 const TEXT={
@@ -116,9 +118,10 @@ categories:['Last man talking','I give a category. Go round the car, one answer 
 hotseat:['Hot seat','One of us gets a horrible choice. On three, he says what he would do, and the other three say what they think he will pick. One point for each man who knows him that well.'],
 taboo:['Don’t say it','Make the others guess the word without saying it or any of the banned words. You have 45 seconds, and each word scores a point, up to four. When it is the driver’s turn, the rest of us describe and only he may answer.'],
 pitch:['Talk your way out','I give you a situation, and you talk for thirty seconds. Then each of the others says “sold” or “not sold”. One point for every “sold”.'],
-quiz:['First to answer','I read out a question. Shout your answer as soon as you know it, one try each. The first right answer scores a point. I am playing too, because the answer stays hidden until I tap.']},
-short:{majority:'Vote on who would do it',truefalse:'Guess if a fact is real',closest:'Guess a number',categories:'Name things until you run out',hotseat:'Guess what your friend would pick',taboo:'Describe a word without the banned ones',pitch:'Improvise for thirty seconds',quiz:'Shout the answer first'},
-modeT:'Which version?', modes:{soft:['Normal','Jokes, bluffing and trivia about skiing, the road and the four of you.'], culture:['General knowledge','Questions from 2010 to today: news, sport, science, films and music.'], hot:['18+','The normal game with sex jokes, for adults only.']}, quizDo:'Shout your answer. The first right one wins.', first:'Who was first with the right answer?', noFirst:'Nobody knew',
+quiz:['First to answer','I read out a question. Shout your answer as soon as you know it, one try each. The first right answer scores a point. I am playing too, because the answer stays hidden until I tap.'],
+relay:['Taking turns','Whoever holds the phone asks the question and sits this one out, because he can see the answer. The other three answer out loud, one at a time. A wrong answer passes the question on. The first right answer scores a point, then the phone moves to the next passenger. The driver plays every question, but never answers first.']},
+short:{majority:'Vote on who would do it',truefalse:'Guess if a fact is real',closest:'Guess a number',categories:'Name things until you run out',hotseat:'Guess what your friend would pick',taboo:'Describe a word without the banned ones',pitch:'Improvise for thirty seconds',quiz:'Shout the answer first',relay:'Wrong answer? The next man tries'},
+modeT:'Which version?', modes:{soft:['Normal','Jokes, bluffing and trivia about skiing, the road and the four of you.'], culture:['General knowledge','Questions from 2010 to today: news, sport, science, films and music.'], hot:['18+','The normal game with sex jokes, for adults only.']}, quizDo:'Shout your answer. The first right one wins.', first:'Who was first with the right answer?', noFirst:'Nobody knew', handTo:n=>`Pass the phone to ${n}.`, handDo:'He asks the next question and can see the answer. No peeking.', mine:n=>`I am ${n}`, turnOf:n=>`${n}, your turn to answer.`, secret:'The answer, for your eyes only:', wrong:'Wrong, next man', wrongLast:'Wrong, nobody got it', correct:'Right answer', got1:(n,p)=>`${n} scores ${p}.`, missed:'Nobody got it.', nextQ:'Next',
 kindsT:'Which categories do you want?', none:'Pick at least one category', len:{short:'Short',normal:'Normal',long:'Long'}, nr:n=>n+(n===1?' round':' rounds'),
 pts:n=>n+(n===1?' point':' points'), give:(p,many)=>`Give ${p}${many?' each':''}`,
 likely:c=>`Who in this car is most likely to ${c}?`, likelyDo:'One, two, three: everybody says a name. Tap each man who said the most popular name.', split:'Split car, nobody scores',
@@ -144,9 +147,10 @@ categories:['Le dernier qui parle','Je donne une catégorie. On fait le tour de 
 hotseat:['Sur la sellette','L’un de nous reçoit un choix horrible. À trois, il dit ce qu’il ferait, et les trois autres disent ce qu’il va choisir selon eux. Un point pour chacun de ceux qui le connaissent aussi bien.'],
 taboo:['Ne le dis pas','Fais deviner le mot sans le dire et sans dire les mots interdits. Tu as 45 secondes, et chaque mot trouvé vaut un point, quatre au maximum. Quand c’est le tour du conducteur, les autres décrivent et lui seul peut répondre.'],
 pitch:['Sors-toi de là','Je te donne une situation et tu parles pendant trente secondes. Ensuite, chacun des autres dit « vendu » ou « pas vendu ». Un point par « vendu ».'],
-quiz:['Le plus rapide','Je lis une question. Crie ta réponse dès que tu l’as, un seul essai chacun. La première bonne réponse marque un point. Je joue aussi, car la réponse reste cachée jusqu’à ce que je touche le bouton.']},
-short:{majority:'Votez pour celui qui le ferait',truefalse:'Devinez si c’est vrai',closest:'Devinez un nombre',categories:'Citez jusqu’à être à sec',hotseat:'Devinez le choix de votre ami',taboo:'Décrivez sans les mots interdits',pitch:'Improvisez trente secondes',quiz:'Criez la réponse en premier'},
-modeT:'Quelle version ?', modes:{soft:['Normal','Blagues, bluff et quiz sur le ski, la route et vous quatre.'], culture:['Culture générale','Des questions de 2010 à aujourd’hui : actualité, sport, science, cinéma et musique.'], hot:['18+','Le jeu normal avec des blagues de cul, entre adultes.']}, quizDo:'Criez votre réponse. La première bonne réponse gagne.', first:'Qui a donné la bonne réponse en premier ?', noFirst:'Personne ne savait',
+quiz:['Le plus rapide','Je lis une question. Crie ta réponse dès que tu l’as, un seul essai chacun. La première bonne réponse marque un point. Je joue aussi, car la réponse reste cachée jusqu’à ce que je touche le bouton.'],
+relay:['Chacun son tour','Celui qui tient le téléphone pose la question et ne joue pas, car il voit la réponse. Les trois autres répondent à voix haute, chacun son tour. Si c’est faux, la question passe au suivant. La première bonne réponse marque un point, puis le téléphone change de mains. Le conducteur joue toutes les questions, mais il ne répond jamais en premier.']},
+short:{majority:'Votez pour celui qui le ferait',truefalse:'Devinez si c’est vrai',closest:'Devinez un nombre',categories:'Citez jusqu’à être à sec',hotseat:'Devinez le choix de votre ami',taboo:'Décrivez sans les mots interdits',pitch:'Improvisez trente secondes',quiz:'Criez la réponse en premier',relay:'Si c’est faux, au suivant'},
+modeT:'Quelle version ?', modes:{soft:['Normal','Blagues, bluff et quiz sur le ski, la route et vous quatre.'], culture:['Culture générale','Des questions de 2010 à aujourd’hui : actualité, sport, science, cinéma et musique.'], hot:['18+','Le jeu normal avec des blagues de cul, entre adultes.']}, quizDo:'Criez votre réponse. La première bonne réponse gagne.', first:'Qui a donné la bonne réponse en premier ?', noFirst:'Personne ne savait', handTo:n=>`Passe le téléphone à ${n}.`, handDo:'Il pose la prochaine question et il voit la réponse. Interdit de regarder.', mine:n=>`C’est moi, ${n}`, turnOf:n=>`${n}, à toi de répondre.`, secret:'La réponse, à garder pour toi :', wrong:'Faux, au suivant', wrongLast:'Faux, personne ne l’a', correct:'Bonne réponse', got1:(n,p)=>`${n} marque ${p}.`, missed:'Personne n’a trouvé.', nextQ:'Suivant',
 kindsT:'Quelles catégories voulez-vous ?', none:'Choisissez au moins une catégorie', len:{short:'Court',normal:'Normal',long:'Long'}, nr:n=>n+(n<2?' manche':' manches'),
 pts:n=>n+(n<2?' point':' points'), give:(p,many)=>`Donner ${p}${many?' à chacun':''}`,
 likely:c=>`Dans cette voiture, qui risque le plus ${c} ?`, likelyDo:'Un, deux, trois : chacun dit un prénom. Touche tous ceux qui ont dit le prénom le plus cité.', split:'Égalité, personne ne marque',
@@ -174,7 +178,7 @@ setLang(store.get('lang')||(/^fr/i.test(navigator.language)?'fr':'en'));
 // What carries over from one game to the next.
 // "skip" lists the kinds left out. Games saved before it existed listed the kinds to play instead.
 const keep=g=>({names:g.names,driver:g.driver,len:g.len,skip:g.skip||(g.kinds?PARTY.filter(k=>!g.kinds.includes(k)):[]),mode:g.mode||'soft'});
-const mode=()=>KINDS[S.mode]?S.mode:'soft', kinds=()=>KINDS[mode()].filter(k=>!S.skip.includes(k)), deck=k=>CARDS.en[mode()][k];
+const mode=()=>KINDS[S.mode]?S.mode:'soft', kinds=()=>KINDS[mode()].filter(k=>!S.skip.includes(k)), deck=k=>CARDS.en[mode()][src(k)];
 let seen=store.get('seen')||{}, past=[], sel=new Set(), S;
 const fresh=(o={})=>({v:1,phase:'setup',names:['','','',''],driver:0,len:'normal',skip:[],stake:rnd(STAKES.length),...o});
 const nm=i=>esc(S.names[i].trim()||T.nick[i]);
@@ -184,7 +188,7 @@ const order=o=>[0,1,2,3].map(i=>(i+o)%4);
 
 // Unseen cards first, across games on this phone; when a deck is used up, its older half comes back.
 function draw(k){
-  const d=deck(k), id=mode()==='soft'?k:mode()+'.'+k; // each version keeps its own list of cards already played
+  const d=deck(k), id=mode()==='soft'?src(k):mode()+'.'+src(k); // each version keeps its own list of cards already played
   let used=seen[id]||[]; if(used.length>=d.length)used=used.slice(-Math.floor(d.length/2));
   const free=d.map((_,i)=>i).filter(i=>!used.includes(i)), c=free[rnd(free.length)];
   seen[id]=[...used,c]; store.set('seen',seen); return c;
@@ -213,7 +217,11 @@ function deal(){ // set up the current turn
   const k=kind(); S.turn=(S.off+S.ti)%4; S.step='ask'; S.card=draw(k); S.got=0; S.running=false;
   S.left=k==='pitch'?30:k==='taboo'?45:null;
   const r=riders(); S.holder=r[(S.holdOff+S.ri)%3];
-  if(k==='taboo'){ if(S.turn!==S.driver)S.holder=S.turn; }
+  if(k==='relay'){ // a new quizmaster for each question; the driver plays them all, so he is never first
+    const h=(S.holdOff+S.ri+S.ti)%3, a=r[(h+1)%3], b=r[(h+2)%3];
+    S.holder=r[h]; S.queue=S.ti<3?[a,S.driver,b]:[b,a,S.driver]; S.at=0; S.hit=null; if(S.ti)S.step='pass';
+  }
+  else if(k==='taboo'){ if(S.turn!==S.driver)S.holder=S.turn; }
   else if(k==='pitch'&&S.holder===S.turn)S.holder=r[(r.indexOf(S.turn)+1)%3];
 }
 function next(){
@@ -251,6 +259,10 @@ truefalse:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.tfDo
  :`<p class="do">${esc(c[0])}</p><p class="big">${c[1]?T.yes:T.no}</p><p>${esc(c[2])}</p><p class="who">${T.right}</p>${names(ALL)}${award(1,T.shame)}`,
 quiz:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.quizDo}</p><button class="go" data-a="reveal">${T.show}</button>`
  :`<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p>${note(c[2])}<p class="who">${T.first}</p>${names(ALL)}${award(1,T.noFirst)}`,
+relay:c=>{ const who=S.queue[S.at], h=nm(S.holder);
+ if(S.step==='pass')return `<p class="q">${T.handTo(h)}</p><p class="do">${T.handDo}</p><button class="go" data-a="mine">${T.mine(h)}</button>`;
+ if(S.step==='done')return `<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p>${note(c[2])}<p class="who">${S.hit==null?T.missed:T.got1(nm(S.hit),T.pts(mult()))}</p><button class="go" data-a="relaynext">${T.nextQ}</button>`;
+ return `<p class="q">${esc(c[0])}</p><p class="who" style="font-size:20px">${T.turnOf(nm(who))}</p><div class="stake" style="gap:2px"><span class="do">${T.secret}</span><b>${esc(c[1])}</b></div><div class="two" style="grid-template-columns:1fr 1fr"><button data-a="wrong">${S.at<2?T.wrong:T.wrongLast}</button><button class="go" data-a="correct">${T.correct}</button></div>`; },
 closest:c=>S.step==='ask'?`<p class="q">${esc(c[0])}</p><p class="do">${T.orderDo(order(S.turn).filter(i=>S.phase!=='tie'||S.tied.includes(i)).map(nm).join(', '))}</p><button class="go" data-a="reveal">${T.show}</button>`
  :`<p class="do">${esc(c[0])}</p><p class="q">${esc(c[1])}</p>${note(c[2])}<p class="who">${T.closestQ}</p>${S.phase==='tie'?names(S.tied)+(sel.size===1?`<button class="go" data-a="tiewin">${T.crown(nm([...sel][0]))}</button>`:`<p class="do">${T.tapOne}</p>`):names(ALL)+award(2,T.nobody)}`,
 categories:c=>`<p class="do">${T.nameOne}</p><p class="q">${esc(c)}</p><p class="do">${T.catDo(order(S.turn).map(nm).join(', '))}</p>${names(ALL)}${award(2,T.nobody)}`,
@@ -289,7 +301,7 @@ ${S.saved?`<button class="go" data-a="resume" id="res">${T.resume}</button>`:''}
 <p class="small">${T.foot}</p></div>`; }
 
 function play(){
- const k=S.phase==='tie'?'closest':kind(), r=R[k], c=CARDS[lang][mode()][k][S.card], intro=S.phase==='intro', tie=S.phase==='tie';
+ const k=S.phase==='tie'?'closest':kind(), r=R[k], c=CARDS[lang][mode()][src(k)][S.card], intro=S.phase==='intro', tie=S.phase==='tie';
  const total=S.rounds.reduce((a,x)=>a+R[x].turns,0), done=tie?total:S.rounds.slice(0,S.ri).reduce((a,x)=>a+R[x].turns,0)+S.ti;
  const body=intro?`<div class="card"><p class="who">${T.pass(nm(S.holder))}</p><h2 style="font-size:44px">${T.rounds[k][0]}</h2><p style="font-size:19px">${T.rounds[k][1]}</p>${mult()>1?`<p class="who">${T.dbl}</p>`:''}<button class="go" data-a="begin" id="begin">${T.ready}</button></div>`
  :`<div class="card">${tie?`<p class="who">${T.tieDo(S.tied.map(nm))}</p>`:''}${!tie&&S.ti&&k==='pitch'&&S.step==='ask'&&!S.running&&S.left===30?`<p class="do">${T.phone(nm(S.holder))}</p>`:''}${V[k](c)}</div>`;
@@ -331,7 +343,11 @@ got:()=>act(()=>{ S.got++; if(S.got>=4){ stop(); S.step='score'; } else S.card=d
 skip:()=>act(()=>S.card=draw('taboo')),
 tabdone:()=>act(()=>{ give([S.turn],S.got); next(); }),
 tiewin:()=>act(()=>{ S.champ=[...sel][0]; S.score[S.champ]++; S.phase='end'; }),
-swap:()=>act(()=>S.card=draw(S.phase==='tie'?'closest':kind())),
+mine:()=>act(()=>S.step='ask'),
+wrong:()=>act(()=>{ if(S.at<2)S.at++; else S.step='done'; }),
+correct:()=>act(()=>{ S.hit=S.queue[S.at]; give([S.hit],1); S.step='done'; }),
+relaynext:()=>act(next),
+swap:()=>act(()=>{ S.card=draw(S.phase==='tie'?'closest':kind()); S.at=0; }),
 undo, pause,
 scores:()=>{ if(S.running){ stop(); render(); } scores(); },
 adj:b=>{ past.push(JSON.stringify(S)); S.score[+b.dataset.i]=Math.max(0,S.score[+b.dataset.i]+ +b.dataset.d); save(); scores(); },
@@ -351,6 +367,8 @@ document.addEventListener('input',e=>{ if(e.target.dataset.n!=null&&e.target.tag
 document.addEventListener('change',e=>{ if(e.target.id==='drvsel'){ past.push(JSON.stringify(S)); S.driver=+e.target.value; const r=riders();
   if(S.holder===S.driver)S.holder=r[0];
   if(S.phase!=='tie'&&kind()==='taboo'&&S.turn!==S.driver)S.holder=S.turn;
+  // The new driver may have been reading the answers: start this question again with a fresh card and another quizmaster.
+  if(S.phase!=='tie'&&kind()==='relay'&&S.step!=='done'){ deal(); if(S.phase==='card')S.step='pass'; }
   save(); } });
 dlg.addEventListener('close',()=>render());
 $('#resume').addEventListener('click',()=>{ $('#pause').hidden=true; if(S.wasRunning)run(); S.wasRunning=false; render(); });
