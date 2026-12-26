@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Car Game</title>
-<meta name="claude:search" content="A party game for four people in a car on the way to go skiing, played on one phone that the passengers pass around while the driver plays by voice. It has seven kinds of round with voting, trivia, bluffing, word guessing and improvising, plus scores, a pause button and a final podium. Illustrated with a red van in the Alps and coloured like ski runs. A switch changes everything between English and French. Similar to a pub quiz, Taboo or a road trip game.">
+<meta name="claude:search" content="A party game for four people in a car on the way to go skiing, played on one phone that the passengers pass around while the driver plays by voice. The players pick which of seven kinds of round to include, with voting, trivia, bluffing, word guessing and improvising, plus scores, a pause button and a final podium. Illustrated with a red van in the Alps and coloured like ski runs. A switch changes everything between English and French. Similar to a pub quiz, Taboo or a road trip game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:BC;font-weight:700;src:url(data:font/woff2;base64,@@BC700@@) format("woff2")}
@@ -33,6 +33,12 @@ input,select{width:100%;min-height:48px;border:2px solid var(--line);border-radi
 fieldset{border:0;margin:0;padding:0}legend,label{font-weight:700;padding:0}
 .stake{background:var(--fill);border-radius:10px;padding:14px;display:grid;gap:10px}
 .stake button{background:var(--snow);justify-self:start}
+.kinds button{display:grid;grid-template-columns:20px minmax(0,1fr) 28px;gap:12px;align-items:center;width:100%;margin-top:8px;padding:9px 12px;text-align:left;line-height:1.25;border:2px solid transparent}
+.kinds i{width:20px;height:20px;border-radius:50%;background:var(--dot);border:2px solid light-dark(#fff,#b3c2d0)}
+.kinds small{display:block;font-weight:500;font-size:15px;color:var(--soft)}
+.kinds em{width:28px;height:28px;border-radius:7px;border:2px solid var(--soft);font:700 19px/24px B,sans-serif;text-align:center;color:transparent}
+.kinds [aria-pressed=true]{background:var(--fill);color:var(--ink);border-color:var(--ink)}.kinds [aria-pressed=true] em{background:var(--ink);border-color:var(--ink);color:var(--snow)}
+.go:disabled{background:var(--fill);color:var(--soft);cursor:default}
 /* play */
 #app{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);align-content:stretch}
 .play{min-height:100%;display:flex;flex-direction:column;background:var(--run);color:#fff}
@@ -105,7 +111,8 @@ categories:['Last man talking','I give a category. Go round the car, one answer 
 hotseat:['Hot seat','One of us gets a horrible choice. On three, he says what he would do, and the other three say what they think he will pick. One point for each man who knows him that well.'],
 taboo:['Don’t say it','Make the others guess the word without saying it or any of the banned words. You have 45 seconds, and each word scores a point, up to four. When it is the driver’s turn, the rest of us describe and only he may answer.'],
 pitch:['Talk your way out','I give you a situation, and you talk for thirty seconds. Then each of the others says “sold” or “not sold”. One point for every “sold”.']},
-len:{short:['Short','4 rounds'],normal:['Normal','7 rounds'],long:['Long','10 rounds']},
+short:{majority:'Vote on who would do it',truefalse:'Guess if a fact is real',closest:'Guess a number',categories:'Name things until you run out',hotseat:'Guess what your friend would pick',taboo:'Describe a word without the banned ones',pitch:'Improvise for thirty seconds'},
+kindsT:'Which categories do you want?', none:'Pick at least one category', len:{short:'Short',normal:'Normal',long:'Long'}, nr:n=>n+(n===1?' round':' rounds'),
 pts:n=>n+(n===1?' point':' points'), give:(p,many)=>`Give ${p}${many?' each':''}`,
 likely:c=>`Who in this car is most likely to ${c}?`, likelyDo:'One, two, three: everybody says a name. Tap each man who said the most popular name.', split:'Split car, nobody scores',
 tfDo:'One, two, three: “true” or “false”, all together.', show:'Show the answer', yes:'True', no:'False', right:'Who got it right?', shame:'Nobody. Shameful.',
@@ -130,7 +137,8 @@ categories:['Le dernier qui parle','Je donne une catégorie. On fait le tour de 
 hotseat:['Sur la sellette','L’un de nous reçoit un choix horrible. À trois, il dit ce qu’il ferait, et les trois autres disent ce qu’il va choisir selon eux. Un point pour chacun de ceux qui le connaissent aussi bien.'],
 taboo:['Ne le dis pas','Fais deviner le mot sans le dire et sans dire les mots interdits. Tu as 45 secondes, et chaque mot trouvé vaut un point, quatre au maximum. Quand c’est le tour du conducteur, les autres décrivent et lui seul peut répondre.'],
 pitch:['Sors-toi de là','Je te donne une situation et tu parles pendant trente secondes. Ensuite, chacun des autres dit « vendu » ou « pas vendu ». Un point par « vendu ».']},
-len:{short:['Court','4 manches'],normal:['Normal','7 manches'],long:['Long','10 manches']},
+short:{majority:'Votez pour celui qui le ferait',truefalse:'Devinez si c’est vrai',closest:'Devinez un nombre',categories:'Citez jusqu’à être à sec',hotseat:'Devinez le choix de votre ami',taboo:'Décrivez sans les mots interdits',pitch:'Improvisez trente secondes'},
+kindsT:'Quelles catégories voulez-vous ?', none:'Choisissez au moins une catégorie', len:{short:'Court',normal:'Normal',long:'Long'}, nr:n=>n+(n<2?' manche':' manches'),
 pts:n=>n+(n<2?' point':' points'), give:(p,many)=>`Donner ${p}${many?' à chacun':''}`,
 likely:c=>`Dans cette voiture, qui risque le plus ${c} ?`, likelyDo:'Un, deux, trois : chacun dit un prénom. Touche tous ceux qui ont dit le prénom le plus cité.', split:'Égalité, personne ne marque',
 tfDo:'Un, deux, trois : « vrai » ou « faux », tous ensemble.', show:'Voir la réponse', yes:'Vrai', no:'Faux', right:'Qui avait raison ?', shame:'Personne. La honte.',
@@ -154,25 +162,34 @@ const rnd=n=>Math.floor(Math.random()*n);
 const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const setLang=l=>{ lang=TEXT[l]?l:'en'; T=TEXT[lang]; document.documentElement.lang=lang; $('#pq').textContent=T.quiet; $('#pt').innerHTML=T.quietDo; $('#resume').textContent=T.calm; };
 setLang(store.get('lang')||(/^fr/i.test(navigator.language)?'fr':'en'));
+// What carries over from one game to the next.
+const keep=g=>({names:g.names,driver:g.driver,len:g.len,kinds:g.kinds||Object.keys(R)});
 let seen=store.get('seen')||{}, past=[], sel=new Set(), S;
-const fresh=(o={})=>({v:1,phase:'setup',names:['','','',''],driver:0,len:'normal',stake:rnd(STAKES.length),...o});
+const fresh=(o={})=>({v:1,phase:'setup',names:['','','',''],driver:0,len:'normal',kinds:Object.keys(R),stake:rnd(STAKES.length),...o});
 const nm=i=>esc(S.names[i].trim()||T.nick[i]);
 const riders=()=>[0,1,2,3].filter(i=>i!==S.driver);
 const kind=()=>S.rounds[S.ri], mult=()=>S.ri===S.rounds.length-1?2:1;
 const order=o=>[0,1,2,3].map(i=>(i+o)%4);
 
-// Unseen cards first, across games on this phone; a deck refills when it is used up.
+// Unseen cards first, across games on this phone; when a deck is used up, its older half comes back.
 function draw(k){
-  let used=seen[k]||[]; if(used.length>=DECKS[k].length)used=used.slice(-1);
+  let used=seen[k]||[]; if(used.length>=DECKS[k].length)used=used.slice(-Math.floor(DECKS[k].length/2));
   const free=DECKS[k].map((_,i)=>i).filter(i=>!used.includes(i)), c=free[rnd(free.length)];
   seen[k]=[...used,c]; store.set('seen',seen); return c;
 }
+const SIZE={short:4,normal:7,long:10};
+// Most rounds of one kind before its cards would repeat in the same game (a word round uses about 16; the others keep four spare for swaps).
+const cap=k=>k==='taboo'?4:Math.floor((DECKS[k].length-4)/R[k].turns);
+const count=len=>Math.min(SIZE[len],S.kinds.reduce((a,k)=>a+cap(k),0));
 function plan(len){
-  const all=mix(Object.keys(R).filter(k=>k!=='pitch'));
-  if(len==='short')return [...all.slice(0,3),'pitch'];
-  if(len==='normal')return [...all,'pitch'];
-  const more=mix(all).slice(0,3); if(more[0]===all[5])more.reverse();
-  return [...all,...more,'pitch'];
+  const n=count(len), last=S.kinds.includes('pitch')?'pitch':mix(S.kinds)[0], bag=[], used={};
+  for(let lap=0;bag.length<n;lap++)
+    for(const k of lap?mix(S.kinds):[last,...mix(S.kinds.filter(k=>k!==last))])
+      if(bag.length<n&&(used[k]||0)<cap(k)){ used[k]=(used[k]||0)+1; bag.push(k); }
+  const rest=bag.slice(1), twins=a=>a.filter((k,i)=>k===a[i+1]).length;
+  let best=null; // shuffle until no kind comes twice in a row, if the choice allows it
+  for(let i=0;i<2000&&(!best||twins(best));i++){ const t=[...mix(rest),last]; if(!best||twins(t)<twins(best))best=t; }
+  return best;
 }
 const save=()=>store.set('game',S);
 function act(f){ past.push(JSON.stringify(S)); if(past.length>40)past.shift(); f(); sel.clear(); save(); render(); scrollTo(0,0); }
@@ -249,9 +266,10 @@ function setup(){
 <fieldset><legend>${T.lang}</legend>${langs()}</fieldset>
 ${S.saved?`<button class="go" data-a="resume" id="res">${T.resume}</button>`:''}
 <fieldset><legend>${T.who}</legend>${ALL.map(i=>`<div class="seat"><input id="n${i}" data-n="${i}" maxlength="18" autocomplete="off" autocapitalize="words" aria-label="${T.name} ${i+1}" placeholder="${T.nick[i]}" value="${esc(S.names[i])}"><button data-a="drv" data-i="${i}" id="d${i}" aria-pressed="${S.driver===i}">${T.driver}</button></div>`).join('')}</fieldset>
-<fieldset><legend>${T.long}</legend><div class="seg">${Object.entries(T.len).map(([k,v])=>`<button data-a="len" data-k="${k}" aria-pressed="${S.len===k}">${v[0]}<br><span style="font-weight:500">${v[1]}</span></button>`).join('')}</div></fieldset>
+<fieldset class="kinds"><legend>${T.kindsT}</legend>${Object.keys(R).map(k=>`<button data-a="kind" data-k="${k}" id="k-${k}" aria-pressed="${S.kinds.includes(k)}"><i style="--dot:var(${VAR[R[k].run]})"></i><span>${T.rounds[k][0]}<small>${T.short[k]}</small></span><em aria-hidden="true">✓</em></button>`).join('')}</fieldset>
+<fieldset><legend>${T.long}</legend><div class="seg">${Object.entries(T.len).map(([k,v])=>`<button data-a="len" data-k="${k}" aria-pressed="${S.len===k}">${v}<br><span style="font-weight:500">${T.nr(count(k))}</span></button>`).join('')}</div></fieldset>
 <div class="stake"><b>${T.stakeT}</b><p>${stake(T.winner,T.loser)}</p><button data-a="stake">${T.stakeB}</button></div>
-<button class="go" data-a="start" id="start">${T.start}</button>
+<button class="go" data-a="start" id="start" ${S.kinds.length?'':'disabled'}>${S.kinds.length?T.start:T.none}</button>
 <p class="small">${T.foot}</p></div>`; }
 
 function play(){
@@ -302,10 +320,11 @@ undo, pause,
 scores:()=>{ if(S.running){ stop(); render(); } scores(); },
 adj:b=>{ past.push(JSON.stringify(S)); S.score[+b.dataset.i]=Math.max(0,S.score[+b.dataset.i]+ +b.dataset.d); save(); scores(); },
 close:()=>{ dlg.close(); render(); },
-home:()=>{ stop(); if(dlg.open)dlg.close(); const g=S; past=[]; S=fresh({names:g.names,driver:g.driver,len:g.len,saved:g.phase==='end'?null:g}); if(g.phase!=='end')store.set('game',g); else store.set('game',S); render(); scrollTo(0,0); },
-again:()=>{ past=[]; S=fresh({names:S.names,driver:S.driver,len:S.len}); startGame(); },
+home:()=>{ stop(); if(dlg.open)dlg.close(); const g=S; past=[]; S=fresh({...keep(g),saved:g.phase==='end'?null:g}); if(g.phase!=='end')store.set('game',g); else store.set('game',S); render(); scrollTo(0,0); },
+again:()=>{ past=[]; S=fresh(keep(S)); startGame(); },
 resume:()=>{ S=S.saved; S.running=false; past=[]; save(); render(); scrollTo(0,0); },
 drv:b=>{ S.driver=+b.dataset.i; render(); $('#d'+S.driver).focus({preventScroll:true}); },
+kind:b=>{ const k=b.dataset.k; S.kinds=Object.keys(R).filter(x=>x===k?!S.kinds.includes(x):S.kinds.includes(x)); render(); $('#k-'+k).focus({preventScroll:true}); },
 lang:b=>{ setLang(b.dataset.k); store.set('lang',lang); render(); if(dlg.open)scores(); (dlg.open?dlg:app).querySelector('#lang-'+lang)?.focus({preventScroll:true}); },
 len:b=>{ S.len=b.dataset.k; render(); },
 stake:()=>{ S.stake=(S.stake+1)%STAKES.length; render(); }
@@ -321,9 +340,9 @@ $('#resume').addEventListener('click',()=>{ $('#pause').hidden=true; if(S.wasRun
 
 function boot(d){
   const g=d?.S||null, saved=store.get('game');
-  if(g&&g.v===1){ S=g; S.running=false; }
-  else if(saved?.v===1&&saved.phase!=='setup'&&saved.phase!=='end')S=fresh({names:saved.names,driver:saved.driver,len:saved.len,saved});
-  else S=fresh(saved?.v===1?{names:saved.names,driver:saved.driver,len:saved.len}:{});
+  if(g&&g.v===1){ S=g; S.kinds=S.kinds||Object.keys(R); S.running=false; }
+  else if(saved?.v===1&&saved.phase!=='setup'&&saved.phase!=='end')S=fresh({...keep(saved),saved});
+  else S=fresh(saved?.v===1?keep(saved):{});
   render();
 }
 const hot=window.claude?.hot;
